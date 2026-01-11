@@ -12,6 +12,8 @@ function App() {
     targetAudience: '',
     productDescription: '',
     goal: '',
+    tone: 'Professional',
+    platforms: [],
   });
   const [strategy, setStrategy] = useState('');
   const [error, setError] = useState('');
@@ -222,6 +224,46 @@ function App() {
                   required
                   placeholder="e.g. Sustainable Goods"
                 />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="tone">Tone of Voice</label>
+                <select
+                  id="tone"
+                  name="tone"
+                  value={formData.tone}
+                  onChange={handleChange}
+                >
+                  <option value="Professional">Professional</option>
+                  <option value="Witty">Witty</option>
+                  <option value="Urgent">Urgent</option>
+                  <option value="Friendly">Friendly</option>
+                  <option value="Luxury">Luxury</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Target Platforms (Optional)</label>
+                <div className="platform-grid">
+                  {['Instagram', 'LinkedIn', 'Twitter/X', 'TikTok', 'Email', 'Blog', 'SEO'].map((platform) => (
+                    <label key={platform} className="platform-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={formData.platforms.includes(platform)}
+                        onChange={(e) => {
+                          const { checked } = e.target;
+                          setFormData(prev => ({
+                            ...prev,
+                            platforms: checked
+                              ? [...prev.platforms, platform]
+                              : prev.platforms.filter(p => p !== platform)
+                          }));
+                        }}
+                      />
+                      {platform}
+                    </label>
+                  ))}
+                </div>
               </div>
 
               <div className="form-group">

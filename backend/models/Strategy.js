@@ -21,6 +21,14 @@ const StrategySchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    tone: {
+        type: String,
+        default: 'Professional',
+    },
+    platforms: {
+        type: [String],
+        default: [],
+    },
     strategyContent: {
         type: String,
         required: true,
