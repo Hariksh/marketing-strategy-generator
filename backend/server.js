@@ -119,7 +119,7 @@ IMPORTANT: Format the response in valid Markdown.
     strategyContent = getFallbackStrategy(companyName, industry, targetAudience, productDescription, goal);
     source = 'fallback';
   }
-    try {
+  try {
     const newStrategy = new Strategy({
       companyName,
       industry,
@@ -149,6 +149,15 @@ app.get("/api/strategies", async (req, res) => {
   } catch (error) {
     console.error("Error fetching strategies:", error);
     res.status(500).json({ error: "Failed to fetch history" });
+  }
+});
+
+app.delete("/api/strategies/:id", async (req, res) => {
+  try {
+    await Strategy.findByIdAndDelete(req.params.id);
+    res.json({ message: "Deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to delete" });
   }
 });
 

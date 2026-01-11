@@ -52,11 +52,18 @@ body {
   cursor: pointer;
   transition: all 0.2s;
   border: 1px solid transparent;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .history-item:hover {
   background: #f1f5f9;
   border-color: #cbd5e1;
+}
+
+.history-info {
+  flex-grow: 1;
 }
 
 .history-item strong {
@@ -69,6 +76,31 @@ body {
 .history-item span {
   font-size: 0.8rem;
   color: #94a3b8;
+}
+
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  transition: all 0.2s;
+  opacity: 0;
+  /* Hidden by default */
+}
+
+.history-item:hover .delete-btn {
+  opacity: 1;
+  /* Show on hover */
+}
+
+.delete-btn:hover {
+  color: #ef4444;
+  /* Red on hover */
+  background: #fee2e2;
 }
 
 .new-strategy-btn {

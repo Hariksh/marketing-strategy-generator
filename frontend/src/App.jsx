@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { FiCopy, FiDownload, FiCheck } from 'react-icons/fi';
+import { FiCopy, FiDownload, FiCheck, FiFileText, FiTrash2 } from 'react-icons/fi';
+import { jsPDF } from 'jspdf';
 import './App.css';
 
 function App() {
@@ -34,6 +35,20 @@ function App() {
     fetchHistory();
   }, []);
 
+  const handleDelete = async (e, id) => {
+    e.stopPropagation(); // Prevent loading the strategy
+
+    try {
+      await fetch(`http://localhost:3000/api/strategies/${id}`, { method: 'DELETE' });
+      setHistory(history.filter(item => item._id !== id));
+      if (strategy && history.find(h => h._id === id)?.strategyContent === strategy) {
+        setStrategy(''); // Clear view if deleted item is currently shown
+      }
+    } catch (err) {
+      console.error("Failed to delete", err);
+    }
+  };
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(strategy);
@@ -52,6 +67,39 @@ function App() {
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
+  };
+
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    const maxLineWidth = pageWidth - margin * 2;
+
+    doc.setFontSize(22);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Marketing Strategy: ${formData.companyName}`, margin, 30);
+
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(`Generated on ${new Date().toLocaleDateString()}`, margin, 40);
+
+    doc.setFontSize(12);
+    doc.setTextColor(51, 65, 85);
+
+    const cleanStrategy = strategy.replace(/[#*`]/g, '')
+    const lines = doc.splitTextToSize(cleanStrategy, maxLineWidth);
+
+    let y = 60;
+    lines.forEach(line => {
+      if (y > 280) {
+        doc.addPage();
+        y = 30;
+      }
+      doc.text(line, margin, y);
+      y += 7;
+    });
+
+    doc.save(`${formData.companyName.replace(/\s+/g, '-').toLowerCase()}-strategy.pdf`);
   };
 
   const handleChange = (e) => {
@@ -112,8 +160,17 @@ function App() {
                   setFormData({ ...formData, companyName: item.companyName, industry: item.industry || '' });
                 }}
               >
-                <strong>{item.companyName}</strong>
-                <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                <div className="history-info">
+                  <strong>{item.companyName}</strong>
+                  <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                </div>
+                <button
+                  className="delete-btn"
+                  onClick={(e) => handleDelete(e, item._id)}
+                  title="Delete"
+                >
+                  <FiTrash2 />
+                </button>
               </div>
             ))
           )}
@@ -230,7 +287,10 @@ function App() {
                     <FiCopy /> Copy
                   </button>
                   <button onClick={handleDownload} className="action-btn" title="Download Markdown">
-                    <FiDownload /> Download
+                    <FiDownload /> MD
+                  </button>
+                  <button onClick={handleDownloadPDF} className="action-btn" title="Download PDF">
+                    <FiFileText /> PDF
                   </button>
                 </div>
               </div>
