@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { FiCopy, FiDownload, FiCheck, FiFileText, FiTrash2 } from 'react-icons/fi';
 import { jsPDF } from 'jspdf';
 import './App.css';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 function App() {
   const [formData, setFormData] = useState({
@@ -21,9 +23,9 @@ function App() {
   const [history, setHistory] = useState([]);
   const [copySuccess, setCopySuccess] = useState(false);
 
-  const fetchHistory = async () => {
+  const fetchHistory = useCallback(async () => {
     try {
-      const res = await fetch('http://localhost:3000/api/strategies');
+      const res = await fetch(`${API_BASE_URL}/api/strategies`);
       const data = await res.json();
       if (Array.isArray(data)) {
         setHistory(data);
@@ -31,20 +33,20 @@ function App() {
     } catch (err) {
       console.error("Failed to fetch history", err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchHistory();
-  }, []);
+  }, [fetchHistory]);
 
   const handleDelete = async (e, id) => {
-    e.stopPropagation(); // Prevent loading the strategy
+    e.stopPropagation();
 
     try {
-      await fetch(`http://localhost:3000/api/strategies/${id}`, { method: 'DELETE' });
+      await fetch(`${API_BASE_URL}/api/strategies/${id}`, { method: 'DELETE' });
       setHistory(history.filter(item => item._id !== id));
       if (strategy && history.find(h => h._id === id)?.strategyContent === strategy) {
-        setStrategy(''); // Clear view if deleted item is currently shown
+        setStrategy('');
       }
     } catch (err) {
       console.error("Failed to delete", err);
@@ -116,7 +118,7 @@ function App() {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:3000/api/generate-strategy', {
+      const response = await fetch(`${API_BASE_URL}/api/generate-strategy`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

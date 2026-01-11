@@ -89,17 +89,14 @@ body {
   align-items: center;
   transition: all 0.2s;
   opacity: 0;
-  /* Hidden by default */
 }
 
 .history-item:hover .delete-btn {
   opacity: 1;
-  /* Show on hover */
 }
 
 .delete-btn:hover {
   color: #ef4444;
-  /* Red on hover */
   background: #fee2e2;
 }
 
