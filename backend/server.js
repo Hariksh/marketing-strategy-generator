@@ -12,33 +12,26 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-// Connect to MongoDB
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log('Connected to MongoDB'))
   .catch((err) => console.error('MongoDB connection error:', err));
-
 
 const apiKeys = [
   process.env.GEMINI_API_KEY_1,
   process.env.GEMINI_API_KEY_2,
   process.env.GEMINI_API_KEY_3,
-  process.env.GEMINI_API_KEY_4
-].filter(Boolean);
+  process.env.GEMINI_API_KEY_4].filter(Boolean);
 
 if (apiKeys.length === 0) {
   console.error("No Gemini API keys found in .env");
 }
-
 async function generateWithFallback(prompt) {
   let lastError;
 
   for (let i = 0; i < apiKeys.length; i++) {
     try {
-      console.log(`Trying Gemini API Key #${i + 1}`);
-
       const genAI = new GoogleGenerativeAI(apiKeys[i]);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-
+      const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
       const result = await model.generateContent(prompt);
       return result.response.text();
     } catch (error) {
@@ -46,7 +39,6 @@ async function generateWithFallback(prompt) {
       lastError = error;
     }
   }
-
   throw lastError;
 }
 
@@ -57,12 +49,9 @@ function getFallbackStrategy(companyName, industry, targetAudience, productDescr
   } else if (industry.toLowerCase().includes('fashion') || industry.toLowerCase().includes('food')) {
     channels = "- Instagram\n- TikTok\n- Pinterest";
   }
-
   return `
 Marketing Strategy for ${companyName} (Fallback Mode - High Traffic)
-
 Since our AI service is currently experiencing very high volume, we have generated this template strategy based on your inputs:
-
 1. Target Audience Analysis:
 Focus on: ${targetAudience}
 User Needs: Solutions matching "${productDescription}"
@@ -89,17 +78,15 @@ ${channels}
 - Monthly Active Users
 
 *Note: This is a rule-based suggestion generated because our AI models are currently busy.*
-`;
+`
 }
 
 app.post("/api/generate-strategy", async (req, res) => {
   const { companyName, industry, targetAudience, productDescription, goal } =
     req.body;
 
-  const prompt = `
-You are a professional digital marketing expert.
-
-Generate a simple and practical marketing strategy for a company based on the following details:
+  const prompt = `You are a professional digital marketing expert.
+Generate a comprehensive marketing strategy for a company based on the following details:
 
 Company Name: ${companyName}
 Industry: ${industry}
@@ -107,31 +94,32 @@ Target Audience: ${targetAudience}
 Product or Service Description: ${productDescription}
 Primary Goal: ${goal}
 
-The marketing strategy should include:
-1. Target customer profile
-2. Recommended marketing channels
-3. Content ideas
-4. Basic growth strategy
-5. Key success metrics
+The marketing strategy should include the following sections:
+1. Target Customer Profile
+2. Recommended Marketing Channels
+3. Content Ideas
+4. Basic Growth Strategy
+5. Key Success Metrics
 
-Keep the response clear and easy to understand.
-Avoid technical jargon.
-`;
-
+IMPORTANT: Format the response in valid Markdown. 
+- Use ### for section headers.
+- Use bullet points for lists.
+- bold key terms.
+- Keep the tone professional but easy to read.
+- Do NOT use code blocks (no \`\`\`). Just return the markdown text.
+`
   let strategyContent;
-  let source;
-
+  let source
   try {
     strategyContent = await generateWithFallback(prompt);
     source = 'gemini-ai';
   } catch (error) {
     console.warn("All Gemini keys failed. Using fallback.");
+    console.error("Last error encountered:", error);
     strategyContent = getFallbackStrategy(companyName, industry, targetAudience, productDescription, goal);
     source = 'fallback';
   }
-
-  // Save to MongoDB
-  try {
+    try {
     const newStrategy = new Strategy({
       companyName,
       industry,
@@ -140,18 +128,28 @@ Avoid technical jargon.
       goal,
       strategyContent,
       source
-    });
+    })
     await newStrategy.save();
-    console.log('Strategy saved to database');
   } catch (dbError) {
-    console.error('Error saving to database:', dbError);
-    // Don't fail the request if DB save fails
+    console.error('Error saving to database:', dbError)
   }
-
   res.json({
     strategy: strategyContent,
     source,
   });
+});
+
+app.get("/api/strategies", async (req, res) => {
+  try {
+    const strategies = await Strategy.find()
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .select('companyName createdAt strategyContent industry');
+    res.json(strategies);
+  } catch (error) {
+    console.error("Error fetching strategies:", error);
+    res.status(500).json({ error: "Failed to fetch history" });
+  }
 });
 
 app.listen(PORT, () => {
